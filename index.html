@@ -5,12 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eleggance Spa & Salon | Luxury Redefined</title>
     
+    <!-- Fix for "process/env" errors -->
+    <script>window.process = { env: {} };</script>
+
     <!-- Libraries -->
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.344.0"></script>
     <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
 
     <!-- Fonts -->
@@ -45,7 +48,7 @@
     </script>
 
     <style>
-        body { background-color: #0B0B0B; color: #F5EFE6; overflow-x: hidden; }
+        body { background-color: #0B0B0B; color: #F5EFE6; overflow-x: hidden; margin: 0; }
         .luxury-text-gradient {
             background: linear-gradient(90deg, #C8A96A, #FFFFFF, #C8A96A);
             background-size: 200% auto;
@@ -74,6 +77,7 @@
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
+            cursor: pointer;
         }
         .btn-primary:hover { transform: scale(1.05); background: white; }
         ::-webkit-scrollbar { width: 8px; }
@@ -88,18 +92,21 @@
         const { useState, useEffect, useRef } = React;
         const { motion, AnimatePresence } = FramerMotion;
 
-        // --- Components ---
-
+        // --- Helper: Icon Component ---
         const Icon = ({ name, size = 24, className = "" }) => {
-            useEffect(() => { lucide.createIcons(); }, []);
+            useEffect(() => { 
+                if (window.lucide) window.lucide.createIcons(); 
+            }, [name]);
             return <i data-lucide={name} style={{ width: size, height: size }} className={className}></i>;
         };
 
+        // --- Component: Before/After Slider ---
         const BeforeAfterSlider = ({ before, after, title, desc }) => {
             const [sliderPos, setSliderPos] = useState(50);
             const containerRef = useRef(null);
 
             const handleMove = (e) => {
+                if (!containerRef.current) return;
                 const rect = containerRef.current.getBoundingClientRect();
                 const x = e.touches ? e.touches[0].clientX : e.clientX;
                 const position = ((x - rect.left) / rect.width) * 100;
@@ -114,9 +121,9 @@
                         onMouseMove={handleMove}
                         onTouchMove={handleMove}
                     >
-                        <img src={after} className="absolute inset-0 w-full h-full object-cover" />
+                        <img src={after} className="absolute inset-0 w-full h-full object-cover" alt="After" />
                         <div className="absolute inset-0 w-full h-full overflow-hidden" style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}>
-                            <img src={before} className="absolute inset-0 w-full h-full object-cover grayscale" />
+                            <img src={before} className="absolute inset-0 w-full h-full object-cover grayscale" alt="Before" />
                         </div>
                         <div className="absolute top-0 bottom-0 w-px bg-accent z-10" style={{ left: `${sliderPos}%` }}>
                             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 bg-accent rounded-full flex items-center justify-center shadow-xl">
@@ -132,6 +139,7 @@
             );
         };
 
+        // --- Component: Booking Modal ---
         const BookingModal = ({ isOpen, onClose }) => (
             <AnimatePresence>
                 {isOpen && (
@@ -146,13 +154,13 @@
                             <button onClick={onClose} className="absolute top-8 right-8 text-white/40 hover:text-white"><Icon name="x" /></button>
                             <h2 className="text-4xl font-display font-bold mb-8">Reserve Your <span className="italic text-accent">Experience</span></h2>
                             <div className="space-y-6">
-                                <input type="text" placeholder="Full Name" className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 focus:border-accent outline-none" />
-                                <input type="tel" placeholder="Phone Number" className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 focus:border-accent outline-none" />
-                                <select className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 focus:border-accent outline-none">
-                                    <option>Select Service</option>
-                                    <option>Hair Artistry</option>
-                                    <option>Skin Sanctuary</option>
-                                    <option>Nail Couture</option>
+                                <input type="text" placeholder="Full Name" className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 focus:border-accent outline-none text-white" />
+                                <input type="tel" placeholder="Phone Number" className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 focus:border-accent outline-none text-white" />
+                                <select className="w-full bg-white/5 border border-white/10 rounded-2xl p-4 focus:border-accent outline-none text-white">
+                                    <option className="bg-primary">Select Service</option>
+                                    <option className="bg-primary">Hair Artistry</option>
+                                    <option className="bg-primary">Skin Sanctuary</option>
+                                    <option className="bg-primary">Nail Couture</option>
                                 </select>
                                 <button className="btn-primary w-full justify-center py-5">Confirm Reservation</button>
                             </div>
@@ -163,7 +171,6 @@
         );
 
         // --- Main App ---
-
         const App = () => {
             const [page, setPage] = useState('home');
             const [isBookingOpen, setIsBookingOpen] = useState(false);
@@ -173,12 +180,12 @@
             const Navbar = () => (
                 <nav className="fixed top-0 w-full z-50 py-6 px-8 bg-primary/80 backdrop-blur-xl border-b border-white/5">
                     <div className="max-w-7xl mx-auto flex justify-between items-center">
-                        <button onClick={() => setPage('home')} className="text-2xl font-display font-bold tracking-tighter">ELEGGANCE<span className="text-accent">.</span></button>
+                        <button onClick={() => setPage('home')} className="text-2xl font-display font-bold tracking-tighter text-white">ELEGGANCE<span className="text-accent">.</span></button>
                         <div className="hidden md:flex items-center space-x-10 text-[10px] font-bold uppercase tracking-[0.2em]">
                             {['home', 'services', 'gallery', 'cinematic', 'about'].map(p => (
                                 <button key={p} onClick={() => setPage(p)} className={`${page === p ? 'text-accent' : 'text-white'} hover:text-accent transition-colors`}>{p}</button>
                             ))}
-                            <button onClick={() => setIsBookingOpen(true)} className="bg-accent text-primary px-6 py-2 rounded-full">Book Now</button>
+                            <button onClick={() => setIsBookingOpen(true)} className="bg-accent text-primary px-6 py-2 rounded-full font-bold">Book Now</button>
                         </div>
                     </div>
                 </nav>
@@ -188,7 +195,7 @@
                 <div className="pt-20">
                     <section className="relative h-[90vh] flex items-center px-8">
                         <div className="absolute inset-0 -z-10">
-                            <img src="https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80" className="w-full h-full object-cover brightness-[0.3]" />
+                            <img src="https://images.unsplash.com/photo-1521590832167-7bcbfaa6381f?auto=format&fit=crop&w=1920&q=80" className="w-full h-full object-cover brightness-[0.3]" alt="Hero" />
                             <div className="absolute inset-0 bg-gradient-to-b from-transparent to-primary" />
                         </div>
                         <div className="max-w-4xl mx-auto text-center">
@@ -220,9 +227,9 @@
                     <h1 className="text-6xl font-bold mb-8 luxury-text-gradient">Artistry in <span className="italic font-display font-light text-white">Motion</span></h1>
                     <div className="premium-card p-20 max-w-3xl mx-auto">
                         <div className="w-20 h-20 bg-accent/10 rounded-full flex items-center justify-center mx-auto mb-8"><Icon name="sparkles" size={40} className="text-accent" /></div>
-                        <h2 className="text-3xl font-bold mb-6">AI Cinematic Preview</h2>
+                        <h2 className="text-3xl font-bold mb-6 text-white">AI Cinematic Preview</h2>
                         <p className="text-soft-gray mb-10 font-light text-lg leading-relaxed">Experience the future of luxury storytelling. Our AI engine animates static masterpieces into cinematic sequences.</p>
-                        <button className="btn-primary">Unlock with API Key</button>
+                        <button className="btn-primary">Unlock Experience</button>
                     </div>
                 </div>
             );
@@ -237,11 +244,11 @@
                             { title: 'Nail Couture', price: '₹1,800+', img: 'https://images.unsplash.com/photo-1604654894610-df490668711d?auto=format&fit=crop&w=800&q=80' }
                         ].map((s, i) => (
                             <div key={i} className="premium-card overflow-hidden group">
-                                <div className="h-64 overflow-hidden"><img src={s.img} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" /></div>
+                                <div className="h-64 overflow-hidden"><img src={s.img} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt={s.title} /></div>
                                 <div className="p-8">
-                                    <h3 className="text-2xl font-bold mb-2">{s.title}</h3>
+                                    <h3 className="text-2xl font-bold mb-2 text-white">{s.title}</h3>
                                     <p className="text-accent font-bold mb-6">{s.price}</p>
-                                    <button onClick={() => setIsBookingOpen(true)} className="text-xs font-bold uppercase tracking-widest border-b border-accent pb-1">Book Now</button>
+                                    <button onClick={() => setIsBookingOpen(true)} className="text-xs font-bold uppercase tracking-widest border-b border-accent pb-1 text-accent">Book Now</button>
                                 </div>
                             </div>
                         ))}
@@ -257,14 +264,14 @@
                             {page === 'home' && <Home />}
                             {page === 'services' && <Services />}
                             {page === 'cinematic' && <Cinematic />}
-                            {page === 'gallery' && <div className="pt-40 text-center text-4xl font-display italic">Gallery Coming Soon...</div>}
-                            {page === 'about' && <div className="pt-40 text-center text-4xl font-display italic">Our Story Coming Soon...</div>}
+                            {page === 'gallery' && <div className="pt-40 text-center text-4xl font-display italic text-white">Gallery Coming Soon...</div>}
+                            {page === 'about' && <div className="pt-40 text-center text-4xl font-display italic text-white">Our Story Coming Soon...</div>}
                         </motion.div>
                     </AnimatePresence>
                     <BookingModal isOpen={isBookingOpen} onClose={() => setIsBookingOpen(false)} />
                     
                     <footer className="py-20 px-8 border-t border-white/5 text-center">
-                        <p className="text-2xl font-display font-bold mb-4">ELEGGANCE<span className="text-accent">.</span></p>
+                        <p className="text-2xl font-display font-bold mb-4 text-white">ELEGGANCE<span className="text-accent">.</span></p>
                         <p className="text-soft-gray text-xs tracking-widest uppercase">© 2026 Luxury Sanctuary. All Rights Reserved.</p>
                     </footer>
                 </div>
